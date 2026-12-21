@@ -23,12 +23,12 @@ done
 [[ -n $chr_image && -n $disk ]] || { usage >&2; exit 2; }
 [[ $reserve =~ ^[0-9]+$ ]] && ((reserve >= 512)) || { echo 'Reserve must be integer >=512 MiB' >&2; exit 2; }
 ((EUID == 0)) || { echo 'Run as root' >&2; exit 1; }
-for cmd in python3 lsblk blockdev findmnt dd stat readlink file df mktemp cp sync swapoff; do
+for cmd in python3 lsblk blockdev findmnt dd stat readlink file df mktemp cp sync swapoff ip mount umount; do
   command -v "$cmd" >/dev/null || { echo "Missing: $cmd" >&2; exit 1; }
 done
 [[ ! -d /sys/firmware/efi ]] || { echo 'UEFI live installation is not supported' >&2; exit 1; }
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-[[ -f $script_dir/build-split-image.py ]] || { echo 'Builder missing beside installer' >&2; exit 1; }
+[[ -f $script_dir/build-split-image.py && -f $script_dir/prepare-autorun.py ]] || { echo 'Builder or autorun helper missing beside installer' >&2; exit 1; }
 chr_image=$(readlink -f -- "$chr_image")
 disk=$(readlink -f -- "$disk")
 [[ -f $chr_image && -s $chr_image ]] || { echo 'CHR RAW image missing or empty' >&2; exit 1; }
@@ -59,7 +59,8 @@ needed=$((image_bytes + 128 * 1048576))
 echo "LIVE TEST TARGET: $disk ($disk_mib MiB), current root $root_source"
 echo "Official CHR RAW: $chr_image ($image_bytes bytes)"
 echo "CHR reserve: $reserve MiB; proposed unformatted partition 3: $((disk_mib-reserve)) MiB"
-echo 'After overwrite SSH will disconnect. RouterOS boot, networking and container storage are UNVERIFIED.'
+python3 "$script_dir/prepare-autorun.py" --image "$chr_image" --network-only
+echo 'After overwrite SSH will disconnect. RouterOS boot, network mapping and container storage are UNVERIFIED.'
 if ! $write; then echo 'Preflight only. No changes made. Add --write to erase the VPS.'; exit 0; fi
 
 ramdir=$(mktemp -d /dev/shm/install-chr.XXXXXXXX)
@@ -71,6 +72,7 @@ python3 "$script_dir/build-split-image.py" --chr-image "$chr_image" --output "$i
   --disk-mib "$disk_mib" --chr-reserve-mib "$reserve"
 # Sparse holes do not consume tmpfs space; verify actual usage after building.
 [[ $(stat -c %s -- "$image") -eq $((disk_mib * 1048576)) ]] || { echo 'Built image length mismatch' >&2; exit 1; }
+python3 "$script_dir/prepare-autorun.py" --image "$image"
 [[ $(df -B1 --output=avail /dev/shm | tail -n 1) -gt 67108864 ]] || { echo 'RAM filesystem nearly full' >&2; exit 1; }
 cat > "$ramdir/write.sh" <<'EOF'
 #!/bin/sh
