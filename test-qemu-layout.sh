@@ -51,4 +51,27 @@ echo "After boot partition table saved: ${output}.after.sfdisk"
 echo "Image SHA-256 after boot: $(sha256sum "$output" | cut -d' ' -f1)"
 echo 'Partition-table comparison:'
 diff -u "${output}.before.sfdisk" "${output}.after.sfdisk" || true
+python3 - "$output" <<'PYMBR'
+import struct
+import sys
+with open(sys.argv[1], 'rb') as stream:
+    mbr = stream.read(512)
+parts = []
+for i in range(4):
+    entry = mbr[446 + i * 16:462 + i * 16]
+    start, size = struct.unpack_from('<II', entry, 8)
+    if entry[4] and size:
+        parts.append((i + 1, start, start + size))
+failed = False
+for i, a_start, a_end in parts:
+    for j, b_start, b_end in parts:
+        if i < j and max(a_start, b_start) < min(a_end, b_end):
+            print(f'FAIL: MBR partitions {i} and {j} OVERLAP at sectors '
+                  f'{max(a_start, b_start)}..{min(a_end, b_end) - 1}')
+            failed = True
+if failed:
+    print('DO NOT format or use the added data partition.')
+    sys.exit(3)
+print('No MBR partition overlap detected; RouterOS visibility still requires separate verification.')
+PYMBR
 echo 'Share the before/after sfdisk outputs and whether CHR visibly booted. Do not upload the image itself.'
