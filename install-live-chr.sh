@@ -51,7 +51,7 @@ if ! file -b "$busybox" | grep -q 'statically linked'; then
   exit 1
 fi
 for applet in sh dd sync sleep; do
-  "$busybox" --list | grep -Fxq "$applet" || { echo "BusyBox missing applet: $applet" >&2; exit 1; }
+  "$busybox" --list | grep -Fx "$applet" >/dev/null || { echo "BusyBox missing applet: $applet" >&2; exit 1; }
 done
 available=$(df -B1 --output=avail /dev/shm | tail -n 1)
 needed=$((image_bytes + 128 * 1048576))
