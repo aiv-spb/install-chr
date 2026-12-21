@@ -49,3 +49,5 @@ The live script now detects the single global IPv4 address and default gateway o
 If an earlier installation attempt is waiting at the `LIVE ERASE` prompt, **cancel it** and update the checkout before retrying. Do not write an image built by the old version without network configuration.
 
 The official CHR image may already contain `autorun.scr`. The helper replaces it **only in the temporary RAM-built image**, after rejecting symlinks/non-regular files; the downloaded source image is unchanged.
+
+The current SSH client's IPv4 address is read from OpenSSH's `SSH_CONNECTION` (or `SSH_CLIENT`) environment and added to `L777_admin` automatically. Check the detected address in preflight; behind a jump host/NAT this may be the jump/NAT address. The password prompt also accepts optional extra admin IPs/domains. If no IPv4 SSH peer is available, a literal admin IPv4 must be entered before writing. No private addresses are hard-coded into this public repository.
