@@ -67,7 +67,7 @@ def main():
         raise ValueError('password must be 12-64 letters/digits/._-')
     if getpass.getpass('Repeat CHR admin password: ') != password:
         raise ValueError('passwords do not match')
-    raw_admin = getpass.getpass('Additional L777_admin IPs/domains (comma-separated, optional, input hidden): ')
+    raw_admin = input('Additional L777_admin IPs/domains (comma-separated, optional): ')
     admin_entries = ([str(peer)] if peer else []) + [
         entry.strip() for entry in raw_admin.split(',') if entry.strip()
     ]
