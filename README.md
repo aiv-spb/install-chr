@@ -4,4 +4,4 @@
 
 Исходные `chr-installer*.sh` из [skurudo/mikrotik-chr-installer](https://github.com/skurudo/mikrotik-chr-installer) сохранены по MIT только для изучения. **Не запускай их на рабочем VPS**: они стирают весь системный диск. Исходный README — в `README-upstream.md`.
 
-Инструкция и результаты: [`README-install-chr.md`](README-install-chr.md). Скрипт построения файла образа остаётся для офлайн-анализа, но его результат нельзя считать рабочим разделением диска.
+Офлайн-проверка из Ubuntu: [`test-qemu-layout.sh`](test-qemu-layout.sh) (QEMU без сети, только файл образа). Инструкция и результаты: [`README-install-chr.md`](README-install-chr.md). Скрипт построения файла образа остаётся для офлайн-анализа, но его результат нельзя считать рабочим разделением диска.
