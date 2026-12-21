@@ -18,3 +18,7 @@ cat /root/chr-test.img.after.sfdisk
 ```
 
 The output path must not already exist. The 4 GiB image is sparse but QEMU/CHR will allocate some disk blocks. This is diagnostic only; `--write` remains disabled in both VPS installers.
+
+### Offline QEMU observation (2026-12-21)
+
+For a 4 GiB test image, the user supplied identical `sfdisk --dump` output before and after the QEMU run: partition 1 starts at sector 34 (65536 sectors), partition 2 at 65570 (192478 sectors), and partition 3 at 2097152 (6291456 sectors). **The MBR did not change in this file.** The QEMU exit/boot output was not supplied yet, so a successful guest boot is not established by this observation. Do not claim that CHR deleted partition 3 or expanded partition 2 in the MBR; why RouterOS reported ~24.8 GiB internal space and an empty `/disk print` remains unresolved.
