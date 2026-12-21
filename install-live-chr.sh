@@ -4,7 +4,7 @@ set -Eeuo pipefail
 usage() {
   cat <<'EOF'
 Usage: sudo ./install-live-chr.sh --chr-image /root/chr.img --disk /dev/vda [--chr-reserve-mib 1024] [--write]
-Without --write: preflight only. With --write: builds image in RAM and erases the live boot disk.
+Without --write: preflight only. Writing is disabled after a failed CHR 7.16.1 split-disk test.
 Requires static BusyBox, provider console, and a disposable BIOS-mode test VPS.
 EOF
 }
@@ -21,6 +21,12 @@ while (($#)); do
   esac
 done
 [[ -n $chr_image && -n $disk ]] || { usage >&2; exit 2; }
+# Verified failed on CHR 7.16.1: RouterOS reported ~24.8 GiB internal space
+# and /disk showed no separate data disk after this layout was written.
+if $write; then
+  echo 'WRITE DISABLED: CHR 7.16.1 test did not expose a separate data partition. See README-install-chr.md.' >&2
+  exit 1
+fi
 [[ $reserve =~ ^[0-9]+$ ]] && ((reserve >= 512)) || { echo 'Reserve must be integer >=512 MiB' >&2; exit 2; }
 ((EUID == 0)) || { echo 'Run as root' >&2; exit 1; }
 for cmd in python3 lsblk blockdev findmnt dd stat readlink file df mktemp cp sync swapoff ip mount umount; do
@@ -61,7 +67,7 @@ echo "Official CHR RAW: $chr_image ($image_bytes bytes)"
 echo "CHR reserve: $reserve MiB; proposed unformatted partition 3: $((disk_mib-reserve)) MiB"
 python3 "$script_dir/prepare-autorun.py" --image "$chr_image" --network-only
 echo 'After overwrite SSH will disconnect. RouterOS boot, network mapping and container storage are UNVERIFIED.'
-if ! $write; then echo 'Preflight only. No changes made. Add --write to erase the VPS.'; exit 0; fi
+if ! $write; then echo 'Preflight only. Disk writing is disabled after failed CHR 7.16.1 test.'; exit 0; fi
 
 ramdir=$(mktemp -d /dev/shm/install-chr.XXXXXXXX)
 trap 'rm -rf -- "$ramdir"' EXIT

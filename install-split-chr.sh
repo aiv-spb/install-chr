@@ -6,7 +6,7 @@ usage() {
   cat <<'EOF'
 Usage: sudo ./install-split-chr.sh --chr-image /path/chr.img --disk /dev/vda [--chr-reserve-mib 1024] [--write]
 
-Without --write: preflight only. With --write: prompts for exact disk path before erasing.
+Without --write: preflight only. Writing is disabled after a failed CHR 7.16.1 split-disk test.
 The script does NOT configure RouterOS network, credentials, or containers.
 EOF
 }
@@ -24,6 +24,11 @@ while (($#)); do
   esac
 done
 [[ -n $chr_image && -n $disk ]] || { usage >&2; exit 2; }
+# Verified failed on CHR 7.16.1: no separate data disk appeared.
+if $write; then
+  echo 'WRITE DISABLED: CHR 7.16.1 test did not expose a separate data partition. See README-install-chr.md.' >&2
+  exit 1
+fi
 [[ $reserve =~ ^[0-9]+$ ]] || { echo 'Reserve must be integer MiB' >&2; exit 2; }
 ((reserve >= 512)) || { echo 'Reserve must be at least 512 MiB' >&2; exit 2; }
 ((EUID == 0)) || { echo 'Run as root in Rescue mode' >&2; exit 1; }
@@ -59,7 +64,7 @@ echo "Source CHR RAW: $chr_image ($image_bytes bytes)"
 echo "CHR reserve: $reserve MiB; data partition: $((disk_mib-reserve)) MiB"
 echo 'WARNING: RouterOS boot and container use of partition 3 are UNVERIFIED.'
 if ! $write; then
-  echo 'Preflight only. To erase this disposable disk, rerun with --write.'
+  echo 'Preflight only. Disk writing is disabled after failed CHR 7.16.1 test.'
   exit 0
 fi
 
