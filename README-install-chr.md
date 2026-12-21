@@ -26,3 +26,18 @@ sudo ./install-split-chr.sh --chr-image /root/chr.img --disk /dev/vda --write
 The second command asks you to type the exact disk path before erasing. Substitute the actual whole disk from `lsblk`; **do not copy `/dev/vda` blindly**. Default CHR reserve is 1024 MiB. To experiment with 512 MiB, add `--chr-reserve-mib 512` to both commands; 512 MiB has not been validated for upgrades. The installer writes a complete disk image (including zeros across the data area), so it can take a long time and will destroy all previous data on the selected disk. `--write` is never implied.
 
 **Important limitation:** this installer creates partition 3 but leaves it unformatted. There is no proof yet that RouterOS can access it as container storage or that CHR will not grow its own partition over it on first boot. If the test fails, restore the provider snapshot; do not use this on a working server.
+
+## Live Ubuntu installer (disposable BIOS VPS only)
+
+`install-live-chr.sh` is a separate **high-risk experiment** for a test VPS booted from its own disk. The current OS and all its data will be destroyed. It requires a static BusyBox (`busybox-static` on Ubuntu), enough `/dev/shm`, an official CHR RAW image, and provider console/reinstall access. It does not work on UEFI. It stages a sparse image and a static writer in RAM, turns off swap, remounts filesystems read-only via SysRq, overwrites the boot disk, then reboots via SysRq. SSH will drop. A failed write may leave the VPS unbootable. It does **not** configure CHR networking or credentials and does not prove that partition 3 works for containers.
+
+```sh
+# Example only: verify the official MikroTik download and your actual disk first.
+wget https://download.mikrotik.com/routeros/7.16.1/chr-7.16.1.img.zip
+unzip chr-7.16.1.img.zip
+sudo ./install-live-chr.sh --chr-image ./chr-7.16.1.img --disk /dev/vda
+# Only after inspecting preflight and with provider console ready:
+sudo ./install-live-chr.sh --chr-image ./chr-7.16.1.img --disk /dev/vda --write
+```
+
+The confirmation phrase is `LIVE ERASE /dev/vda` if that really is the target disk. A successful `dd` is not proof of a bootable CHR or usable container storage. Do not run this on a VPS whose data, availability, or network access matter. The original rescue installer remains the preferred route.
