@@ -82,9 +82,13 @@ def main():
             rw = pathlib.Path(mountpoint) / 'rw'
             rw.mkdir(exist_ok=True)
             target = rw / 'autorun.scr'
+            # The official image may contain a stock autorun.scr. We only
+            # modify the RAM-built copy, never the downloaded source image.
+            if target.is_symlink() or (target.exists() and not target.is_file()):
+                raise ValueError('autorun.scr is not a regular file')
             if target.exists():
-                raise ValueError('autorun.scr already exists; refusing to overwrite')
-            with target.open('xb') as f:
+                print('Replacing existing autorun.scr in RAM image copy')
+            with target.open('wb') as f:
                 f.write(autorun)
                 f.flush()
                 os.fsync(f.fileno())

@@ -47,3 +47,5 @@ The confirmation phrase is `LIVE ERASE /dev/vda` if that really is the target di
 The live script now detects the single global IPv4 address and default gateway of the currently running Ubuntu interface. Before erasing it, the script injects `/rw/autorun.scr` into CHR partition 2, reads it back, and prompts privately for a CHR admin password. The script assumes that Ubuntu's uplink maps to CHR `ether1`; this cannot be proven before boot. No password is printed. SSH is enabled; Telnet, FTP, HTTP, API, API-SSL and WinBox are disabled. The autorun deletes itself after execution. Stop if multiple default routes or IPv4 addresses exist. Provider console remains essential if CHR does not run autorun or its interface numbering differs.
 
 If an earlier installation attempt is waiting at the `LIVE ERASE` prompt, **cancel it** and update the checkout before retrying. Do not write an image built by the old version without network configuration.
+
+The official CHR image may already contain `autorun.scr`. The helper replaces it **only in the temporary RAM-built image**, after rejecting symlinks/non-regular files; the downloaded source image is unchanged.
